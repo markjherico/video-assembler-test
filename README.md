@@ -1,21 +1,23 @@
 # Video Assembler
 
-Assembles 3 images + voiceover + background music + subtitles into a single `output.mp4` using Node.js and FFmpeg.
+A Node.js and FFmpeg-based video rendering pipeline that assembles images, voiceover audio, background music, and subtitles into a single rendered MP4 video.
 
-## Requirements
+## Overview
 
-- Node.js v18+
-- FFmpeg installed on your system ([ffmpeg.org](https://ffmpeg.org/download.html))
+This project was created as part of a video rendering test task.
 
-## Setup
+The script automatically:
 
-```bash
-npm install
-```
+- Detects the duration of the voiceover track
+- Splits image display time evenly across the full narration length
+- Applies crossfade transitions between images
+- Mixes voiceover and background music
+- Burns subtitles directly into the final video
+- Exports a 1920x1080 MP4 file
 
-## Assets
+## Input Assets
 
-Place these files in the same folder as `index.js`:
+Required files:
 
 ```
 image1.jpg
@@ -26,32 +28,81 @@ music.mp3
 captions.srt
 ```
 
+## Output
+
+```
+output.mp4
+```
+
+## Technical Details
+
+### Video
+
+- Resolution: 1920x1080
+- Format: MP4 (H.264)
+- Frame Rate: 30 FPS
+- Crossfade Duration: 0.5 seconds
+
+### Audio
+
+- Voiceover used as the primary audio track
+- Background music mixed underneath at reduced volume
+- Audio exported as AAC
+
+### Subtitles
+
+- SRT subtitles are burned directly into the video using FFmpeg subtitle filters
+
+## Installation
+
+Install dependencies:
+
+```bash
+npm install
+```
+
 ## Run
+
+Generate the final video:
 
 ```bash
 node index.js
 ```
 
-Output will be saved as `output.mp4` in the same folder.
+The rendered file will be saved as:
 
----
+```bash
+output.mp4
+```
 
-## My Approach
+## Approach
 
-I used `fluent-ffmpeg` as a wrapper around FFmpeg to keep the Node.js code readable, with `ffprobe` to read the voiceover duration programmatically.
+The application first reads the duration of the voiceover track using FFprobe.
 
-The core of the script is a single `filter_complex` pipeline:
+The total voice duration is divided equally among the three source images. FFmpeg's filter_complex pipeline is then used to:
 
-1. Each image is scaled and padded to 1920x1080 (preserving aspect ratio), then looped and trimmed to exactly 1/3 of the voice duration.
-2. The 3 image clips are chained with `xfade` transitions (0.5s fade) — the offset for each transition is calculated from the clip duration so timing is always correct regardless of voice length.
-3. The background music is lowered to 18% volume using a `volume` filter, then blended with the voiceover using `amix`.
-4. Captions from `captions.srt` are burned directly into the video using FFmpeg's `subtitles` filter.
+1. Scale and fit images to 1920x1080
+2. Create image clips with equal durations
+3. Apply crossfade transitions
+4. Burn subtitles
+5. Mix voiceover and background music
+6. Render the final output video
 
-**What I found tricky:** The `xfade` offset math — the second transition offset has to account for the crossfade duration of the first transition, otherwise the timing drifts. Also making sure the subtitle filter path is escaped correctly on Windows (backslashes in paths break FFmpeg's filter syntax).
+## Challenges
 
-**How I'd improve it with more time:**
-- Add a `--input` CLI flag so assets folder can be passed as an argument
-- Add per-image duration support instead of equal splits
-- Support video clips as inputs, not just images
-- Add a render queue (BullMQ) for batch processing multiple videos
-- Write unit tests for the filter_complex builder function
+One of the key challenges was synchronizing image timing with the narration length while keeping transition durations consistent and ensuring that subtitle rendering remained compatible across environments.
+
+## Future Improvements
+
+- Support any number of images
+- Command-line configuration options
+- Additional transition effects
+- Automatic subtitle styling options
+- Batch rendering support
+
+## Author
+
+Mark Jherico Magno
+
+GitHub:
+https://github.com/markjherico
